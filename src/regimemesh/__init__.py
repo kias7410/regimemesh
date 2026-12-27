@@ -72,6 +72,7 @@ __all__ = [
     "bures_wasserstein_sq",
     "causal_online_step",
     "compute_fuzzy_jump_objective",
+    "compute_loss_matrix",
     "compute_rolling_sorted_projections",
     "compute_tv_confidence",
     "evaluate_loss_and_weights",
