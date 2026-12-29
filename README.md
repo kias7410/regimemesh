@@ -11,8 +11,8 @@
 - **Pure NumPy + SciPy core**: Zero heavy ML framework dependencies (`numpy>=1.24`, `scipy>=1.10` only — including pure-NumPy `CausalPCA`).
 - **Verified Zero-Lookahead Causality**: Every rolling walk-forward estimator and Layer 6 overlay is tested with future-mutation invariance tests (`X[t_cut:]` perturbations cannot alter outputs for `t < t_cut`).
 - **6-Layer Pluggable Architecture (4-Layer Core + 2 Optional Layers)**:
-  - **Core Layers (1–4)**: Preprocessing (`CausalRobustScaler`, `CausalPCA`) → Robust Loss & Feature Weighting (`l2`/`huber`/`tukey`) → Temporal DP & Hungarian Identity Tracking → Single-Paradigm Engines (**Option A** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`).
-  - **Optional Layer 5 (`regimemesh.meta`)**: Unified `RegimeSignal` contract, fusion engines (**Option B** `MultiViewRegimeModel`, **Option C** `HeterogeneousRegimeEnsemble`), causal economic ordering (`causal_stress_order`), and uncertainty/validity metrics (`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`).
+  - **Core Layers (1–4)**: Preprocessing (`CausalRobustScaler`, `CausalPCA`) → Robust Loss & Feature Weighting (`l2`/`huber`/`tukey`) → Temporal DP & Hungarian Identity Tracking → Single-Paradigm Engines (**Core** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`).
+  - **Optional Layer 5 (`regimemesh.meta`)**: Unified `RegimeSignal` contract, fusion engines (**Tail** `MultiViewRegimeModel`, **Gate** `HeterogeneousRegimeEnsemble`), causal economic ordering (`causal_stress_order`), and uncertainty/validity metrics (`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`).
   - **Optional Layer 6 (`regimemesh.control`)**: Decision gating & risk overlays (`apply_confidence_gate`, `apply_continuous_confidence_gate`, `probs_to_exposure`, `apply_asymmetric_hysteresis`, `apply_safe_fallback`, `apply_vol_target_overlay`).
 
 ---
@@ -70,14 +70,14 @@ Run the included demos and test suite:
 pytest -v                               # 15 unit + future-mutation invariance tests
 python examples/quickstart_synthetic.py # Zero-external-data synthetic quickstart
 python examples/quickstart_yfinance.py  # Public market quickstart (requires .[examples])
-python examples/benchmark_synthetic.py  # Option A vs KMeans / HardJump benchmark
+python examples/benchmark_synthetic.py  # Core vs KMeans / HardJump benchmark
 ```
 
 ---
 
 ## 10-Year Out-of-Sample Validation Highlights (2016–2026)
 
-We evaluated Option C (`K=3` with rolling 500-day Causal Sequential PCA, 4 PCs) on 10.64 years (**2,682 trading days**, `2016-01-04` to `2026-12-24`) of Nikkei 225 + macro/overseas indicators under strictly causal alignment (`t` close signal → `t+1` return, 10 bps one-way cost, exposure floor `0.2`).
+We evaluated **Gate** (`HeterogeneousRegimeEnsemble`, `K=3` with rolling 500-day Causal Sequential PCA, 4 PCs) on 10.64 years (**2,682 trading days**, `2016-01-04` to `2026-12-24`) of Nikkei 225 + macro/overseas indicators under strictly causal alignment (`t` close signal → `t+1` return, 10 bps one-way cost, exposure floor `0.2`).
 
 | Strategy | CAGR (%) | AnnVol (%) | Sharpe | MaxDD (%) | Calmar | AvgExp (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

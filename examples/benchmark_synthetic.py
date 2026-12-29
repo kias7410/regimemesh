@@ -1,4 +1,4 @@
-"""Benchmark comparing Option A (RegimeMesh: L-SHADE x Robust Fuzzy Jump) vs baselines.
+"""Benchmark comparing Core (RegimeMesh: L-SHADE x Robust Fuzzy Jump) vs baselines.
 
 Evaluates both:
   1. Offline / Full-window regime recovery (with noise features + fat-tail outliers)
@@ -44,7 +44,7 @@ def run_benchmark(n_runs: int = 3) -> None:
             use_feature_weighting=False,
             global_optimizer="multistart_irls",
         ),
-        "RegimeMesh (Option A)": RegimeMeshConfig(
+        "RegimeMesh (Core)": RegimeMeshConfig(
             n_regimes=3,
             jump_penalty=1.0,
             fuzziness=1.5,
@@ -88,7 +88,7 @@ def run_benchmark(n_runs: int = 3) -> None:
     print(f"{'Method':<28} {'OOS Acc':>9} {'Switches':>10} {'TrueSw':>8} {'SwRatio':>8} {'Time(s)':>8}")
     print("-" * 76)
 
-    for name in ["HardJump-L2 (standard JM)", "RegimeMesh (Option A)"]:
+    for name in ["HardJump-L2 (standard JM)", "RegimeMesh (Core)"]:
         cfg = configs[name]
         assert cfg is not None
         accs, sws, tsws, ratios, times = [], [], [], [], []

@@ -1,7 +1,7 @@
-"""Option B Multi-View Regime Composer: Feature-Weighted Jump Model x Sliced Wasserstein.
+"""Tail Multi-View Regime Composer: Feature-Weighted Jump Model x Sliced Wasserstein.
 
 Combines:
-  - View 1 (Point-feature view / Option A): RegimeMeshModel (L-SHADE x Tukey Fuzzy Jump)
+  - View 1 (Point-feature view / Core): RegimeMeshModel (L-SHADE x Tukey Fuzzy Jump)
   - View 2 (Rolling empirical distribution view): SlicedWassersteinJumpModel
 
 View 2 regimes are aligned to View 1 via maximum-overlap Hungarian matching on the
@@ -33,7 +33,7 @@ FusionMode = Literal["joint_dp", "prob_blend"]
 
 @dataclass
 class MultiViewConfig:
-    """Configuration for Option B Multi-View RegimeMesh."""
+    """Configuration for Tail Multi-View RegimeMesh."""
 
     n_regimes: int = 2
     alpha: float = 0.6                    # Weight on View 1 (Point); (1 - alpha) on View 2 (SW distribution)
@@ -91,7 +91,7 @@ def _align_view2_to_view1(probs1: np.ndarray, probs2: np.ndarray) -> np.ndarray:
 
 
 class MultiViewRegimeModel:
-    """Option B Multi-View Hybrid Regime Model (Point Feature View x Sliced Wasserstein View)."""
+    """Tail Multi-View Hybrid Regime Model (Point Feature View x Sliced Wasserstein View)."""
 
     def __init__(self, config: Optional[MultiViewConfig] = None) -> None:
         self.config = config or MultiViewConfig()
@@ -141,7 +141,7 @@ class MultiViewRegimeModel:
             )
         k = cfg.n_regimes
 
-        # 1. Fit View 1 (Point Feature View / Option A)
+        # 1. Fit View 1 (Point Feature View / Core)
         v1 = RegimeMeshModel(cfg.view1)
         res1 = v1.fit(
             arr,
@@ -282,7 +282,7 @@ class MultiViewRegimeModel:
         window_size: int = 500,
         refit_step: int = 20,
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Strictly causal walk-forward rolling estimation for Option B Multi-View."""
+        """Strictly causal walk-forward rolling estimation for Tail Multi-View."""
         arr = np.asarray(x_raw, dtype=np.float64)
         arr_dist = arr if x_dist_raw is None else np.asarray(x_dist_raw, dtype=np.float64)
         t_len = arr.shape[0]

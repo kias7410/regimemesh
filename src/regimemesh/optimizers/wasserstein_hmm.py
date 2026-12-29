@@ -1,4 +1,4 @@
-"""Strictly Causal Wasserstein Gaussian HMM (Option C - Generative Model 2).
+"""Strictly Causal Wasserstein Gaussian HMM (Gate - Generative Model 2).
 
 Inspired by:
   - Boukardagha (2026), Wasserstein HMM (arXiv:2603.04441):
@@ -234,7 +234,7 @@ def _scaled_forward_backward(
 
 
 class WassersteinHMM:
-    """Strictly causal Gaussian HMM with 2-Wasserstein template tracking (Option C - Model 2)."""
+    """Strictly causal Gaussian HMM with 2-Wasserstein template tracking (Gate - Model 2)."""
 
     def __init__(self, config: Optional[WassersteinHMMConfig] = None) -> None:
         self.config = config or WassersteinHMMConfig()

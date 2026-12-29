@@ -1,6 +1,6 @@
 # 10-Year Out-of-Sample Evaluation & Ablation Study (2016–2026)
 
-This document summarizes our strictly causal 10-year out-of-sample (OOS) evaluation of **RegimeMesh Option C** (`Wasserstein HMM` × `Robust Fuzzy Jump Ensemble`) on Japanese equity and global macro indicators, including both the main `K=3 + Sequential PCA` study and the `K=2` PCA ablation and disagreement diagnosis.
+This document summarizes our strictly causal 10-year out-of-sample (OOS) evaluation of **RegimeMesh Gate** (`Wasserstein HMM` × `Robust Fuzzy Jump Ensemble`) on Japanese equity and global macro indicators, including both the main `K=3 + Sequential PCA` study and the `K=2` PCA ablation and disagreement diagnosis.
 
 ---
 

@@ -1,4 +1,4 @@
-"""Minimal zero-external-data quickstart for RegimeMesh (Option A & Option C).
+"""Minimal zero-external-data quickstart for RegimeMesh (Core & Gate).
 
 Runs strictly causal walk-forward regime detection on synthetic multidimensional
 financial regimes with noise dimensions and fat-tail outliers.
@@ -33,7 +33,7 @@ def main() -> None:
     window_size = 200
     refit_step = 25
 
-    print("=== 1. Option A: L-SHADE x Robust Fuzzy Jump (Strictly Causal Walk-Forward) ===")
+    print("=== 1. Core: L-SHADE x Robust Fuzzy Jump (Strictly Causal Walk-Forward) ===")
     cfg_a = RegimeMeshConfig(
         n_regimes=3,
         jump_penalty=2.0,
@@ -54,7 +54,7 @@ def main() -> None:
     )
     print(f"Sample soft probabilities (last 3 steps):\n{np.round(probs_a[-3:], 3)}\n")
 
-    print("=== 2. Option C: Heterogeneous Ensemble (Wasserstein HMM x Robust Fuzzy Jump) ===")
+    print("=== 2. Gate: Heterogeneous Ensemble (Wasserstein HMM x Robust Fuzzy Jump) ===")
     cfg_c = EnsembleConfig(
         n_regimes=3,
         alpha=0.5,

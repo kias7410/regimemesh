@@ -11,8 +11,8 @@
 - **純粋 NumPy + SciPy コア**: 重い機械学習フレームワークに依存せず、`numpy>=1.24` と `scipy>=1.10` のみで動作します（純粋 NumPy SVD 版の `CausalPCA` を含む）。
 - **未来データ改変不変テストによるゼロ・ルックアヘッド保証**: すべてのローリング推論APIおよび第6層オーバーレイについて、`X[t_cut:]` に極端なショックを加えても `t < t_cut` の推論結果が完全一致することを自動テストで検証しています。
 - **6層プラガブル・アーキテクチャ（4層コア ＋ オプショナル2層）**:
-  - **コア層（第1〜4層）**: 前処理・表現変換（`CausalRobustScaler`, `CausalPCA`）→ ロバスト損失・状態別特徴重み（`l2`/`huber`/`tukey`）→ 時間割当てDP・ハンガリアン法ID追跡 → 単体パラダイム推定（**案A** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`）。
-  - **オプショナル第5層（`regimemesh.meta`）**: 下位モデルの種類を隠蔽する統一契約 `RegimeSignal`、統合エンジン（**案B** `MultiViewRegimeModel`、**案C** `HeterogeneousRegimeEnsemble`）、因果ストレス順序付け（`causal_stress_order`）、不確実性・健全性評価（`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`）。
+  - **コア層（第1〜4層）**: 前処理・表現変換（`CausalRobustScaler`, `CausalPCA`）→ ロバスト損失・状態別特徴重み（`l2`/`huber`/`tukey`）→ 時間割当てDP・ハンガリアン法ID追跡 → 単体パラダイム推定（**Core（局面判定）** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`）。
+  - **オプショナル第5層（`regimemesh.meta`）**: 下位モデルの種類を隠蔽する統一契約 `RegimeSignal`、統合エンジン（**Tail（急変検知）** `MultiViewRegimeModel`、**Gate（確信ゲート）** `HeterogeneousRegimeEnsemble`）、因果ストレス順序付け（`causal_stress_order`）、不確実性・健全性評価（`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`）。
   - **オプショナル第6層（`regimemesh.control`）**: 意思決定ゲートとリスクオーバーレイ（`apply_confidence_gate`, `apply_continuous_confidence_gate`, `probs_to_exposure`, `apply_asymmetric_hysteresis`, `apply_safe_fallback`, `apply_vol_target_overlay`）。
 
 ---
@@ -70,14 +70,14 @@ print("OOS 平均信頼度:", round(float(np.mean(res.confidence[200:])), 3))
 pytest -v                               # 15件の単体・未来改変不変テスト
 python examples/quickstart_synthetic.py # 外部データ不要の最小デモ
 python examples/quickstart_yfinance.py  # yfinance公開データによるデモ（要 .[examples]）
-python examples/benchmark_synthetic.py  # 案A vs KMeans / HardJump ベンチマーク
+python examples/benchmark_synthetic.py  # Core vs KMeans / HardJump ベンチマーク
 ```
 
 ---
 
 ## 10年 Out-of-Sample（OOS）検証ハイライト（2016–2026）
 
-日経平均（N225）およびマクロ・海外指標の10.64年間（**2,682営業日**、`2016-01-04`〜`2026-12-24`）を対象に、厳密因果アラインメント（`t` 終値確定シグナル → `t+1` リターン、片道コスト 10 bps、暴露範囲 `[0.2, 1.0]`）で案C（`K=3` ＋ 500日ローリング逐次PCA 4主成分）を検証しました。
+日経平均（N225）およびマクロ・海外指標の10.64年間（**2,682営業日**、`2016-01-04`〜`2026-12-24`）を対象に、厳密因果アラインメント（`t` 終値確定シグナル → `t+1` リターン、片道コスト 10 bps、暴露範囲 `[0.2, 1.0]`）で **Gate**（`HeterogeneousRegimeEnsemble`, `K=3` ＋ 500日ローリング逐次PCA 4主成分）を検証しました。
 
 | 戦略 | CAGR (%) | AnnVol (%) | Sharpe | MaxDD (%) | Calmar | AvgExp (%) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

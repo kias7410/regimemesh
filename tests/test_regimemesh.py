@@ -114,7 +114,7 @@ class TestRegimeMeshCore(unittest.TestCase):
         np.testing.assert_array_equal(r_lbl1[:t_cut], r_lbl2[:t_cut])
         np.testing.assert_allclose(r_prob1[150:t_cut], r_prob2[150:t_cut])
 
-    def test_option_a_outperforms_static_chatter_on_synthetic_regimes(self) -> None:
+    def test_core_model_outperforms_static_chatter_on_synthetic_regimes(self) -> None:
         x, y = generate_synthetic_regime_series(n_steps=400, n_noise_features=6, outlier_rate=0.04, seed=42)
         cfg = RegimeMeshConfig(
             n_regimes=3,
@@ -210,8 +210,8 @@ class TestRegimeMeshCore(unittest.TestCase):
         self.assertGreater(metrics.accuracy, 0.88)
         self.assertLessEqual(metrics.switches_pred, 6)
 
-    def test_option_b_multiview_strictly_causal_no_lookahead(self) -> None:
-        """Mutating future X[t_cut:] MUST NOT alter Option B (SW-Jump & MultiView) predictions at t < t_cut."""
+    def test_tail_multiview_strictly_causal_no_lookahead(self) -> None:
+        """Mutating future X[t_cut:] MUST NOT alter Tail (SW-Jump & MultiView) predictions at t < t_cut."""
         x, _ = generate_synthetic_regime_series(n_steps=260, n_noise_features=3, outlier_rate=0.03, seed=99)
         x_mut = x.copy()
         t_cut = 210
@@ -302,8 +302,8 @@ class TestRegimeMeshCore(unittest.TestCase):
         self.assertEqual(perm.tolist(), [1, 0])
         np.testing.assert_allclose(aligned_m[0], ref_m[0] + 0.1)
 
-    def test_option_c_wasserstein_hmm_and_ensemble_no_lookahead(self) -> None:
-        """Mutating future X[t_cut:] MUST NOT alter WassersteinHMM or Option C Ensemble at t < t_cut."""
+    def test_gate_wasserstein_hmm_and_ensemble_no_lookahead(self) -> None:
+        """Mutating future X[t_cut:] MUST NOT alter WassersteinHMM or Gate Ensemble at t < t_cut."""
         x, _ = generate_synthetic_regime_series(n_steps=250, n_noise_features=3, outlier_rate=0.03, seed=55)
         x_mut = x.copy()
         t_cut = 205

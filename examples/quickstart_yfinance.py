@@ -1,7 +1,7 @@
 """Public market quickstart using yfinance (no local database required).
 
 Downloads daily public market series (S&P 500, VIX, US 10Y yield, USD/JPY),
-constructs strictly causal features, runs RegimeMesh Option C
+constructs strictly causal features, runs RegimeMesh Gate
 (Wasserstein HMM x Robust Fuzzy Jump Ensemble), and plots regimes + confidence.
 
 Requirements:
@@ -77,7 +77,7 @@ def build_causal_features(start: str = "2018-01-01", end: str = "2026-01-01") ->
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="RegimeMesh Option C quickstart with yfinance")
+    parser = argparse.ArgumentParser(description="RegimeMesh Gate quickstart with yfinance")
     parser.add_argument("--start", default="2018-01-01")
     parser.add_argument("--end", default="2026-01-01")
     parser.add_argument("--n-regimes", type=int, default=2)
@@ -113,7 +113,7 @@ def main() -> None:
         seed=42,
     )
 
-    print(f"Running strictly causal Option C (T={len(x)}, d={x.shape[1]}, K={args.n_regimes})...")
+    print(f"Running strictly causal Gate (T={len(x)}, d={x.shape[1]}, K={args.n_regimes})...")
     res = HeterogeneousRegimeEnsemble(cfg).fit_rolling_causal(
         x, window_size=args.window, refit_step=args.refit_step
     )
@@ -148,7 +148,7 @@ def main() -> None:
             alpha=0.14,
             label=f"Regime {k}",
         )
-    ax1.set_title("RegimeMesh Option C (Strictly Causal Walk-Forward OOS)")
+    ax1.set_title("RegimeMesh Gate (Strictly Causal Walk-Forward OOS)")
     ax1.set_ylabel("Index Level")
     ax1.legend(loc="upper left", ncol=args.n_regimes + 1)
     ax1.grid(alpha=0.25)

@@ -1,4 +1,4 @@
-"""Pluggable RegimeMesh hybrid composer (Option A: L-SHADE x Robust Fuzzy Jump Model).
+"""Pluggable RegimeMesh hybrid composer (Core: L-SHADE x Robust Fuzzy Jump Model).
 
 Combines:
   1. CausalRobustScaler (Winsorizing + median/IQR, zero lookahead)
@@ -29,7 +29,7 @@ from .lshade import LSHADEConfig, LSHADEEngine
 
 @dataclass
 class RegimeMeshConfig:
-    """Unified configuration for RegimeMeshModel (pluggable Option A architecture)."""
+    """Unified configuration for RegimeMeshModel (pluggable Core architecture)."""
 
     n_regimes: int = 3
     jump_penalty: float = 2.0
@@ -42,7 +42,7 @@ class RegimeMeshConfig:
     use_feature_weighting: bool = True
     weight_reg: float = 1.0
 
-    # Global optimizer mode: "lshade" (Option A) or "multistart_irls" (local-only ablation)
+    # Global optimizer mode: "lshade" (Core) or "multistart_irls" (local-only ablation)
     global_optimizer: str = "lshade"
     lshade: LSHADEConfig = field(default_factory=LSHADEConfig)
     irls_max_steps: int = 8
@@ -96,7 +96,7 @@ def _temporal_block_seed(x: np.ndarray, k: int, rng: np.random.Generator) -> np.
 
 
 class RegimeMeshModel:
-    """Option A Hybrid Regime Clustering Model: L-SHADE x Robust Fuzzy Jump (IRLS + Viterbi)."""
+    """Core Hybrid Regime Clustering Model: L-SHADE x Robust Fuzzy Jump (IRLS + Viterbi)."""
 
     def __init__(self, config: Optional[RegimeMeshConfig] = None) -> None:
         self.config = config or RegimeMeshConfig()

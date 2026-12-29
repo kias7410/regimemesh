@@ -1,4 +1,4 @@
-"""Sliced Wasserstein rolling empirical distribution view (Option B - View 2).
+"""Sliced Wasserstein rolling empirical distribution view (Tail - View 2).
 
 Inspired by:
   - Luan & Hamp (2023/2025), Sliced Wasserstein k-means (arXiv:2310.01285)
@@ -168,7 +168,7 @@ def align_barycenters_hungarian(
 
 
 class SlicedWassersteinJumpModel:
-    """Strictly causal Sliced Wasserstein Jump Model (Option B - View 2)."""
+    """Strictly causal Sliced Wasserstein Jump Model (Tail - View 2)."""
 
     def __init__(self, config: Optional[SlicedWassersteinConfig] = None) -> None:
         self.config = config or SlicedWassersteinConfig()

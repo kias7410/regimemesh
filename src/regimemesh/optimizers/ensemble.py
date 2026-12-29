@@ -1,7 +1,7 @@
-"""Option C Heterogeneous Paradigm Ensemble: Robust Fuzzy Jump Model x Wasserstein HMM.
+"""Gate Heterogeneous Paradigm Ensemble: Robust Fuzzy Jump Model x Wasserstein HMM.
 
 Pairs two theoretically distinct paradigms:
-  - Model 1 (Discriminative Robust Clustering / Option A): RegimeMeshModel
+  - Model 1 (Discriminative Robust Clustering / Core): RegimeMeshModel
   - Model 2 (Generative Probabilistic Model): WassersteinHMM (strictly causal Forward filter)
 
 Outputs:
@@ -27,7 +27,7 @@ from .wasserstein_hmm import WassersteinHMM, WassersteinHMMConfig
 
 @dataclass
 class EnsembleConfig:
-    """Configuration for Option C Heterogeneous Paradigm Ensemble."""
+    """Configuration for Gate Heterogeneous Paradigm Ensemble."""
 
     n_regimes: int = 2
     alpha: float = 0.5  # Weight on Model 1 (Robust Fuzzy Jump); (1 - alpha) on Model 2 (Wasserstein HMM)
@@ -81,7 +81,7 @@ def _align_hmm_to_jm(probs_jm: np.ndarray, probs_hmm: np.ndarray) -> np.ndarray:
 
 
 class HeterogeneousRegimeEnsemble:
-    """Option C Ensemble: Robust Fuzzy Jump Model (Option A) x Wasserstein HMM."""
+    """Gate Ensemble: Robust Fuzzy Jump Model (Core) x Wasserstein HMM."""
 
     def __init__(self, config: Optional[EnsembleConfig] = None) -> None:
         self.config = config or EnsembleConfig()
@@ -195,7 +195,7 @@ class HeterogeneousRegimeEnsemble:
         window_size: int = 500,
         refit_step: int = 20,
     ) -> EnsemblePredictResult:
-        """Strictly causal walk-forward rolling estimation for Option C Ensemble."""
+        """Strictly causal walk-forward rolling estimation for Gate Ensemble."""
         arr = np.asarray(x_raw, dtype=np.float64)
         t_len = arr.shape[0]
         k = self.config.n_regimes
