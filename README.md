@@ -8,12 +8,12 @@
 
 **RegimeMesh** is a lightweight, pluggable, strictly causal hybrid clustering framework for multidimensional financial market regime identification.
 
-- **Pure NumPy + SciPy core**: Zero heavy ML framework dependencies (`numpy>=1.24`, `scipy>=1.10` only).
-- **Verified Zero-Lookahead Causality**: Every rolling walk-forward estimator is tested with future-mutation invariance tests (`X[t_cut:]` perturbations cannot alter outputs for `t < t_cut`).
-- **Three Pluggable Architectures**:
-  - **Option A (`RegimeMeshModel`)**: `L-SHADE` global search + `IRLS` local search + **Tukey Biweight** outlier-robust **Fuzzy Jump Model** with state-conditional feature weights and raw-space Hungarian template tracking.
-  - **Option B (`MultiViewRegimeModel`)**: Multi-view fusion of point features (Option A) and rolling empirical distribution distances via **Sliced 2-Wasserstein** optimal transport (supports symmetric or asymmetric raw-return inputs).
-  - **Option C (`HeterogeneousRegimeEnsemble`)**: Heterogeneous paradigm ensemble combining a discriminative **Robust Fuzzy Jump Model** and a generative **Wasserstein Gaussian HMM** (Rabiner-scaled Forward-Backward EM + Bures-Wasserstein tracking), producing Total Variation **model agreement confidence** and a 3-tier exposure gate.
+- **Pure NumPy + SciPy core**: Zero heavy ML framework dependencies (`numpy>=1.24`, `scipy>=1.10` only — including pure-NumPy `CausalPCA`).
+- **Verified Zero-Lookahead Causality**: Every rolling walk-forward estimator and Layer 6 overlay is tested with future-mutation invariance tests (`X[t_cut:]` perturbations cannot alter outputs for `t < t_cut`).
+- **6-Layer Pluggable Architecture (4-Layer Core + 2 Optional Layers)**:
+  - **Core Layers (1–4)**: Preprocessing (`CausalRobustScaler`, `CausalPCA`) → Robust Loss & Feature Weighting (`l2`/`huber`/`tukey`) → Temporal DP & Hungarian Identity Tracking → Single-Paradigm Engines (**Option A** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`).
+  - **Optional Layer 5 (`regimemesh.meta`)**: Unified `RegimeSignal` contract, fusion engines (**Option B** `MultiViewRegimeModel`, **Option C** `HeterogeneousRegimeEnsemble`), causal economic ordering (`causal_stress_order`), and uncertainty/validity metrics (`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`).
+  - **Optional Layer 6 (`regimemesh.control`)**: Decision gating & risk overlays (`apply_confidence_gate`, `apply_continuous_confidence_gate`, `probs_to_exposure`, `apply_asymmetric_hysteresis`, `apply_safe_fallback`, `apply_vol_target_overlay`).
 
 ---
 
@@ -67,7 +67,7 @@ print("OOS mean confidence:", round(float(np.mean(res.confidence[200:])), 3))
 Run the included demos and test suite:
 
 ```bash
-pytest -v                               # 13 unit + future-mutation invariance tests
+pytest -v                               # 15 unit + future-mutation invariance tests
 python examples/quickstart_synthetic.py # Zero-external-data synthetic quickstart
 python examples/quickstart_yfinance.py  # Public market quickstart (requires .[examples])
 python examples/benchmark_synthetic.py  # Option A vs KMeans / HardJump benchmark

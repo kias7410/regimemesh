@@ -1,19 +1,35 @@
 # RegimeMesh Architecture & Research Foundation
 
-## 1. Design Philosophy: Four Pluggable Layers
+## 1. Design Philosophy: Six Pluggable Layers (4-Layer Core + 2 Optional Layers)
 
-Classical clustering approaches for financial markets often treat observations as i.i.d., rely on outlier-sensitive L2 loss, and output hard assignments that chatter excessively under transaction costs. **RegimeMesh** decomposes regime identification into four independent, pluggable layers so components can be ablated cleanly under strictly causal walk-forward protocols:
+Classical clustering approaches for financial markets often treat observations as i.i.d., rely on outlier-sensitive L2 loss, and output hard assignments that chatter excessively under transaction costs. **RegimeMesh** decomposes regime identification into a **4-layer standalone core** plus **2 optional upper layers** so components can be combined or ablated cleanly under strictly causal walk-forward protocols:
 
-1. **Preprocessing (`src/regimemesh/preprocess.py`)**:
+### Core Layers (Standalone Single-Model Inference)
+
+1. **Layer 1 — Preprocessing & Representation (`src/regimemesh/preprocess.py`)**:
    - `CausalRobustScaler`: Fits quantile Winsorization bounds and median/IQR scaling strictly on the training window `[t - W : t]` and clips out-of-sample shocks.
-2. **Robust Loss & Feature Weighting (`src/regimemesh/losses.py`)**:
+   - `CausalPCA`: Pure-NumPy SVD windowed PCA with `CausalRobustScaler` and eigenvector sign-flip alignment (`PCAFitDiagnostics`) to prevent sign reversals across rolling refits.
+2. **Layer 2 — Robust Loss & Feature Weighting (`src/regimemesh/losses.py`)**:
    - Supports `l2`, `huber`, and `tukey` (biweight) losses with IRLS weights (zeroing extreme crash/spike residuals) and state-conditional feature weights $w_{k,j}$.
-3. **Temporal Assignment & Identity Tracking (`src/regimemesh/temporal.py`)**:
+3. **Layer 3 — Temporal Assignment & Identity Tracking (`src/regimemesh/temporal.py`)**:
    - Exact Viterbi dynamic programming (`viterbi_jump_assign`), continuous soft-membership fuzzy DP (`fuzzy_jump_assign`), strictly causal online forward DP (`causal_online_step`), and raw-space Hungarian template alignment (`align_regimes_hungarian`) to prevent regime label switching across rolling refits.
-4. **Optimization & Paradigm Engines (`src/regimemesh/optimizers/`, `src/regimemesh/views/`)**:
+4. **Layer 4 — Single-Paradigm Estimators (`src/regimemesh/optimizers/`, `src/regimemesh/views/`)**:
    - **Option A (`RegimeMeshModel`)**: `LSHADEEngine` (external archive, LPSR, stagnation restart) combined with `IRLSJumpLocalSearch`.
-   - **Option B (`MultiViewRegimeModel`)**: Combines Option A (point features) with `SlicedWassersteinJumpModel` (rolling empirical distribution distances via 1D random projections), supporting symmetric or asymmetric raw-return inputs.
-   - **Option C (`HeterogeneousRegimeEnsemble`)**: Combines Option A (discriminative) and `WassersteinHMM` (generative Gaussian HMM with Rabiner-scaled Forward-Backward EM, sticky Dirichlet prior, Bures-Wasserstein 2-Wasserstein tracking, and strictly causal forward-only filtering). Outputs Total Variation confidence `confidence_t = 1 - 0.5 * ||P_JM - P_HMM||_1` and a 3-tier gate (`apply_confidence_gate`).
+   - **`WassersteinHMM`**: Generative Gaussian HMM with Rabiner-scaled Forward-Backward EM, sticky Dirichlet prior, Bures-Wasserstein 2-Wasserstein tracking, and strictly causal forward-only filtering.
+   - **`SlicedWassersteinJumpModel`**: Rolling empirical distribution distance clustering via 1D random projections.
+
+### Optional Upper Layers (Loosely Coupled via `RegimeSignal`)
+
+5. **Layer 5 — Ensemble Fusion & Meta-Evaluation (`src/regimemesh/meta/`)**:
+   - `signal.py`: Unified output contract **`RegimeSignal`** (`probs`, `labels`, `confidence`, `entropy`, `is_valid`, `p_stress`, `agreement`, `tail_score`) decoupling inference paradigms from downstream control.
+   - `fusion.py`: Multi-view fusion (**Option B** `MultiViewRegimeModel`) and heterogeneous paradigm ensemble (**Option C** `HeterogeneousRegimeEnsemble`) — also re-exported from `regimemesh.optimizers` for backward compatibility.
+   - `semantics.py`: Strictly causal economic state ordering (`causal_stress_order`) mapping raw cluster IDs to Calm → Stress ranks using training-window features only.
+   - `uncertainty.py`: Cross-paradigm Total Variation confidence (`compute_tv_confidence`), normalized Shannon entropy (`compute_normalized_entropy`), and finite/normalization checks (`check_signal_validity`).
+6. **Layer 6 — Decision Gating & Risk Overlay (`src/regimemesh/control/`)**:
+   - `gates.py`: 3-tier confidence gate (`apply_confidence_gate`) and continuous linear gate (`apply_continuous_confidence_gate`).
+   - `sizing.py`: Stress-probability exposure mapping (`probs_to_exposure`) and optional causal volatility-targeting multiplier (`apply_vol_target_overlay`).
+   - `hysteresis.py`: Strictly causal asymmetric exposure filter (`apply_asymmetric_hysteresis`: immediate risk-off, consecutive-day confirmation for risk-on).
+   - `fallback.py`: Circuit breaker / safe fallback (`apply_safe_fallback` with `"fixed"` and `"hold_last"` modes) for invalid or non-finite signals.
 
 ---
 

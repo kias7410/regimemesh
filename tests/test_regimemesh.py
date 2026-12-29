@@ -7,6 +7,7 @@ import unittest
 import numpy as np
 
 from regimemesh import (
+    CausalPCA,
     CausalRobustScaler,
     EnsembleConfig,
     HeterogeneousRegimeEnsemble,
@@ -15,17 +16,25 @@ from regimemesh import (
     MultiViewRegimeModel,
     RegimeMeshConfig,
     RegimeMeshModel,
+    RegimeSignal,
     SlicedWassersteinConfig,
     SlicedWassersteinJumpModel,
     WassersteinHMM,
     WassersteinHMMConfig,
     align_hmm_wasserstein,
     align_regimes_hungarian,
+    apply_asymmetric_hysteresis,
     apply_confidence_gate,
+    apply_continuous_confidence_gate,
+    apply_safe_fallback,
+    apply_vol_target_overlay,
     bures_wasserstein_sq,
     causal_online_step,
+    causal_stress_order,
+    compute_normalized_entropy,
     evaluate_loss_and_weights,
     fuzzy_jump_assign,
+    probs_to_exposure,
     viterbi_jump_assign,
 )
 from regimemesh.evaluation import (
@@ -328,6 +337,82 @@ class TestRegimeMeshCore(unittest.TestCase):
         self.assertTrue(np.all((valid_conf >= 0.0) & (valid_conf <= 1.0)))
         gates = apply_confidence_gate(np.array([0.85, 0.55, 0.25]))
         np.testing.assert_allclose(gates, np.array([1.0, 0.5, 0.2]))
+
+    def test_six_layer_components_contract(self) -> None:
+        """Layer 1 CausalPCA, Layer 5 RegimeSignal/semantics/entropy, and Layer 6 gates/sizing work cleanly."""
+        rng = np.random.default_rng(7)
+        x_tr = rng.normal(0.0, 1.0, size=(120, 6))
+        x_te = rng.normal(0.0, 1.0, size=(20, 6))
+
+        pca1 = CausalPCA(n_components=3, seed=42)
+        z1, d1 = pca1.fit_transform(x_tr)
+        self.assertEqual(z1.shape, (120, 3))
+        z_te = pca1.transform(x_te)
+        self.assertEqual(z_te.shape, (20, 3))
+
+        # Sign-flip alignment keeps cosine similarity >= 0 against previous components
+        _, d2 = CausalPCA(n_components=3, seed=42).fit_transform(x_tr, prev_components=-d1.components)
+        self.assertTrue(np.all(d2.sign_flipped))
+        self.assertTrue(np.all(d2.cosine_sim_prev >= 0.999))
+
+        # Layer 5: RegimeSignal, entropy, validity, and causal_stress_order
+        probs = np.array([[1.0, 0.0], [0.5, 0.5], [0.2, 0.8]])
+        ent = compute_normalized_entropy(probs)
+        self.assertAlmostEqual(ent[0], 0.0, places=6)
+        self.assertAlmostEqual(ent[1], 1.0, places=6)
+
+        sig = RegimeSignal.from_probs(probs)
+        self.assertTrue(np.all(sig.is_valid))
+        np.testing.assert_allclose(sig.confidence, 1.0 - ent)
+
+        probs_bad = np.array([[np.nan, 0.5], [0.3, 0.3]])
+        sig_bad = RegimeSignal.from_probs(probs_bad)
+        self.assertFalse(np.any(sig_bad.is_valid))
+
+        # State 1 has higher feature 0 (vol) and lower feature 1 (ret) -> stress_id == 1
+        train_raw = np.array([[0.1, 1.0], [0.2, 0.8], [3.0, -2.0], [3.5, -2.5]])
+        p_train = np.array([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0]])
+        stress_id, rank_map = causal_stress_order(train_raw, p_train, positive_idx=(0,), negative_idx=(1,))
+        self.assertEqual(stress_id, 1)
+        np.testing.assert_array_equal(rank_map, np.array([0, 1]))
+
+        # Layer 6: continuous gate and exposure sizing
+        cont = apply_continuous_confidence_gate(np.array([0.0, 0.5, 1.0]), low_scale=0.2, high_scale=1.0)
+        np.testing.assert_allclose(cont, np.array([0.2, 0.6, 1.0]))
+        exp = probs_to_exposure(np.array([0.0, 1.0]), min_exp=0.5, max_exp=1.0, gate_scale=np.array([1.0, 0.5]))
+        np.testing.assert_allclose(exp, np.array([1.0, 0.5]))
+
+    def test_layer6_overlay_components_and_causality(self) -> None:
+        """Asymmetric hysteresis, safe fallback, and vol targeting must be strictly causal."""
+        # Immediate risk-off drop, delayed risk-on recovery (recovery_days=3)
+        raw = np.array([1.0, 0.2, 0.8, 0.9, 0.2, 0.8, 0.9, 1.0])
+        hyst = apply_asymmetric_hysteresis(raw, recovery_days=3)
+        np.testing.assert_allclose(hyst, np.array([1.0, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.8]))
+
+        # Causality check: mutating future entries must not alter t < t_cut
+        raw_mut = raw.copy()
+        raw_mut[5:] = 0.0
+        np.testing.assert_allclose(
+            apply_asymmetric_hysteresis(raw, recovery_days=3)[:5],
+            apply_asymmetric_hysteresis(raw_mut, recovery_days=3)[:5],
+        )
+
+        # Safe fallback: fixed vs hold_last
+        is_valid = np.array([False, True, False, True])
+        x = np.array([0.9, 0.8, np.nan, 0.4])
+        np.testing.assert_allclose(
+            apply_safe_fallback(x, is_valid, fallback_scale=0.5, mode="fixed"),
+            np.array([0.5, 0.8, 0.5, 0.4]),
+        )
+        np.testing.assert_allclose(
+            apply_safe_fallback(x, is_valid, fallback_scale=0.5, mode="hold_last"),
+            np.array([0.5, 0.8, 0.8, 0.4]),
+        )
+
+        # Volatility targeting: scales down high vol, caps at max_scale=1.0, ignores NaN vol
+        vol = np.array([0.10, 0.30, 0.60, np.nan])
+        vt = apply_vol_target_overlay(np.ones(4), vol, target_vol=0.15, min_scale=0.25, max_scale=1.0)
+        np.testing.assert_allclose(vt, np.array([1.0, 0.5, 0.25, 1.0]))
 
 
 if __name__ == "__main__":

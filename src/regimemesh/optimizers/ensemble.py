@@ -19,6 +19,8 @@ from typing import Optional
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+from ..control.gates import apply_confidence_gate
+from ..meta.uncertainty import compute_tv_confidence
 from .hybrid import RegimeMeshConfig, RegimeMeshModel
 from .wasserstein_hmm import WassersteinHMM, WassersteinHMMConfig
 
@@ -69,25 +71,6 @@ class EnsemblePredictResult:
     hmm_probs: np.ndarray
     agreement: np.ndarray
     confidence: np.ndarray
-
-
-def compute_tv_confidence(probs_a: np.ndarray, probs_b: np.ndarray) -> np.ndarray:
-    """Total Variation similarity confidence in [0, 1]: 1 - 0.5 * ||P_a - P_b||_1."""
-    tv = 0.5 * np.sum(np.abs(probs_a - probs_b), axis=1)
-    return np.clip(1.0 - tv, 0.0, 1.0)
-
-
-def apply_confidence_gate(
-    confidence: np.ndarray,
-    high_thresh: float = 0.7,
-    low_thresh: float = 0.4,
-    high_scale: float = 1.0,
-    mid_scale: float = 0.5,
-    low_scale: float = 0.2,
-) -> np.ndarray:
-    """3-tier safety gate based on cross-paradigm confidence score (RESEARCH_AND_DESIGN_HANDOVER.md)."""
-    c = np.asarray(confidence, dtype=np.float64)
-    return np.where(c >= high_thresh, high_scale, np.where(c >= low_thresh, mid_scale, low_scale))
 
 
 def _align_hmm_to_jm(probs_jm: np.ndarray, probs_hmm: np.ndarray) -> np.ndarray:

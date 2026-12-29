@@ -1,10 +1,26 @@
 """RegimeMesh: Pluggable hybrid clustering framework for financial market regimes."""
 
+from .control import (
+    FallbackMode,
+    apply_asymmetric_hysteresis,
+    apply_confidence_gate,
+    apply_continuous_confidence_gate,
+    apply_safe_fallback,
+    apply_vol_target_overlay,
+    probs_to_exposure,
+)
 from .losses import (
     LossName,
     compute_loss_matrix,
     evaluate_loss_and_weights,
     update_state_feature_weights,
+)
+from .meta import (
+    RegimeSignal,
+    causal_stress_order,
+    check_signal_validity,
+    compute_normalized_entropy,
+    compute_tv_confidence,
 )
 from .optimizers import (
     EnsembleConfig,
@@ -24,11 +40,9 @@ from .optimizers import (
     WassersteinHMMConfig,
     WassersteinHMMFitResult,
     align_hmm_wasserstein,
-    apply_confidence_gate,
     bures_wasserstein_sq,
-    compute_tv_confidence,
 )
-from .preprocess import CausalRobustScaler
+from .preprocess import CausalPCA, CausalRobustScaler, PCAFitDiagnostics
 from .temporal import (
     align_regimes_hungarian,
     causal_online_step,
@@ -45,10 +59,12 @@ from .views import (
 )
 
 __all__ = [
+    "CausalPCA",
     "CausalRobustScaler",
     "EnsembleConfig",
     "EnsembleFitResult",
     "EnsemblePredictResult",
+    "FallbackMode",
     "HeterogeneousRegimeEnsemble",
     "IRLSJumpLocalSearch",
     "LSHADEConfig",
@@ -57,9 +73,11 @@ __all__ = [
     "MultiViewConfig",
     "MultiViewFitResult",
     "MultiViewRegimeModel",
+    "PCAFitDiagnostics",
     "RegimeFitResult",
     "RegimeMeshConfig",
     "RegimeMeshModel",
+    "RegimeSignal",
     "SlicedWassersteinConfig",
     "SlicedWassersteinFitResult",
     "SlicedWassersteinJumpModel",
@@ -68,15 +86,23 @@ __all__ = [
     "WassersteinHMMFitResult",
     "align_hmm_wasserstein",
     "align_regimes_hungarian",
+    "apply_asymmetric_hysteresis",
     "apply_confidence_gate",
+    "apply_continuous_confidence_gate",
+    "apply_safe_fallback",
+    "apply_vol_target_overlay",
     "bures_wasserstein_sq",
     "causal_online_step",
+    "causal_stress_order",
+    "check_signal_validity",
     "compute_fuzzy_jump_objective",
     "compute_loss_matrix",
+    "compute_normalized_entropy",
     "compute_rolling_sorted_projections",
     "compute_tv_confidence",
     "evaluate_loss_and_weights",
     "fuzzy_jump_assign",
+    "probs_to_exposure",
     "sliced_wasserstein_cost_matrix",
     "update_state_feature_weights",
     "viterbi_jump_assign",

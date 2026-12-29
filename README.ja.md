@@ -8,12 +8,12 @@
 
 **RegimeMesh** は、多次元金融市場のレジーム（相場局面）識別に向けた、軽量・プラガブル・厳密因果（Zero-Lookahead）なハイブリッド・クラスタリングフレームワークです。
 
-- **純粋 NumPy + SciPy コア**: 重い機械学習フレームワークに依存せず、`numpy>=1.24` と `scipy>=1.10` のみで動作します。
-- **未来データ改変不変テストによるゼロ・ルックアヘッド保証**: すべてのローリング推論APIについて、`X[t_cut:]` に極端なショックを加えても `t < t_cut` の推論結果が完全一致することを自動テストで検証しています。
-- **3つのプラガブル・アーキテクチャ**:
-  - **案A (`RegimeMeshModel`)**: `L-SHADE` 大域探索 × `IRLS` 局所探索 × **Tukey Biweight** 外れ値耐性 **Fuzzy Jump Model**（状態条件付き特徴量重み・元空間ハンガリアン法テンプレート追跡）。
-  - **案B (`MultiViewRegimeModel`)**: 点特徴（案A）とローリング経験分布間の **Sliced 2-Wasserstein** 最適輸送距離を統合するマルチビューモデル（日次生リターン等の非対称入力にも対応）。
-  - **案C (`HeterogeneousRegimeEnsemble`)**: 判別系（Robust Fuzzy Jump）と生成系（RabinerスケーリングEM・Bures-Wasserstein追跡の **Wasserstein Gaussian HMM**）の異種パラダイム・アンサンブル。Total Variation による**モデル合意信頼度**と3段階安全ゲートを出力。
+- **純粋 NumPy + SciPy コア**: 重い機械学習フレームワークに依存せず、`numpy>=1.24` と `scipy>=1.10` のみで動作します（純粋 NumPy SVD 版の `CausalPCA` を含む）。
+- **未来データ改変不変テストによるゼロ・ルックアヘッド保証**: すべてのローリング推論APIおよび第6層オーバーレイについて、`X[t_cut:]` に極端なショックを加えても `t < t_cut` の推論結果が完全一致することを自動テストで検証しています。
+- **6層プラガブル・アーキテクチャ（4層コア ＋ オプショナル2層）**:
+  - **コア層（第1〜4層）**: 前処理・表現変換（`CausalRobustScaler`, `CausalPCA`）→ ロバスト損失・状態別特徴重み（`l2`/`huber`/`tukey`）→ 時間割当てDP・ハンガリアン法ID追跡 → 単体パラダイム推定（**案A** `RegimeMeshModel`, `WassersteinHMM`, `SlicedWassersteinJumpModel`）。
+  - **オプショナル第5層（`regimemesh.meta`）**: 下位モデルの種類を隠蔽する統一契約 `RegimeSignal`、統合エンジン（**案B** `MultiViewRegimeModel`、**案C** `HeterogeneousRegimeEnsemble`）、因果ストレス順序付け（`causal_stress_order`）、不確実性・健全性評価（`compute_tv_confidence`, `compute_normalized_entropy`, `check_signal_validity`）。
+  - **オプショナル第6層（`regimemesh.control`）**: 意思決定ゲートとリスクオーバーレイ（`apply_confidence_gate`, `apply_continuous_confidence_gate`, `probs_to_exposure`, `apply_asymmetric_hysteresis`, `apply_safe_fallback`, `apply_vol_target_overlay`）。
 
 ---
 
@@ -67,7 +67,7 @@ print("OOS 平均信頼度:", round(float(np.mean(res.confidence[200:])), 3))
 テストおよび同梱デモの実行：
 
 ```bash
-pytest -v                               # 13件の単体・未来改変不変テスト
+pytest -v                               # 15件の単体・未来改変不変テスト
 python examples/quickstart_synthetic.py # 外部データ不要の最小デモ
 python examples/quickstart_yfinance.py  # yfinance公開データによるデモ（要 .[examples]）
 python examples/benchmark_synthetic.py  # 案A vs KMeans / HardJump ベンチマーク
