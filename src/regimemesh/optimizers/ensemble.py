@@ -19,7 +19,7 @@ from typing import Optional
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
-from ..control.gates import apply_confidence_gate
+from ..control.gates import apply_confidence_gate as apply_confidence_gate
 from ..meta.uncertainty import compute_tv_confidence
 from .hybrid import RegimeMeshConfig, RegimeMeshModel
 from .wasserstein_hmm import WassersteinHMM, WassersteinHMMConfig
